@@ -1,3 +1,5 @@
+use std::{fs, io};
+
 use anyhow::Result;
 
 use crate::models::{DBState, Epic, Story, Status};
@@ -13,11 +15,17 @@ struct JSONFileDatabase {
 
 impl Database for JSONFileDatabase {
     fn read_db(&self) -> Result<DBState> {
-        todo!() // read the content's of self.file_path and deserialize it using serde
+        let file_data = fs::read_to_string(&self.file_path)?;
+        let db_data = serde_json::from_str(&file_data)?;
+        Ok(db_data)
+        //todo!() // read the content's of self.file_path and deserialize it using serde
     }
 
     fn write_db(&self, db_state: &DBState) -> Result<()> {
-        todo!() // serialize db_state to json and store it in self.file_path
+        let db_data = serde_json::to_string(&db_state)?;
+        fs::write(&self.file_path, db_data)?;
+        Ok(())
+        //todo!() // serialize db_state to json and store it in self.file_path
     }
 }
 
@@ -81,10 +89,10 @@ mod tests {
             let epic = Epic { name: "epic 1".to_owned(), description: "epic 1".to_owned(), status: Status::Open, stories: vec![2] };
 
             let mut stories = HashMap::new();
-            stories.insert(2, story);
+            stories.insert("2".to_owned(), story);
 
             let mut epics = HashMap::new();
-            epics.insert(1, epic);
+            epics.insert("1".to_owned(), epic);
 
             let state = DBState { last_item_id: 2, epics, stories };
 
