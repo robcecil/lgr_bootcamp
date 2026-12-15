@@ -14,7 +14,7 @@ pub struct Epic {
     pub name: String,
     pub description: String,
     pub status: Status,
-    pub stories: Vec<u32>,
+    pub stories: Vec<u64>,
 }
 
 impl Epic {
@@ -47,7 +47,8 @@ impl Story {
 
 #[derive(Serialize, Deserialize, PartialEq, Eq, Debug)]
 pub struct DBState {
-    pub last_item_id: u32,
-    pub epics: HashMap<u32, Epic>,
-    pub stories: HashMap<u32, Story>
+    pub last_item_id: u64,
+    // The DB JSON’s object keys are strings, so the map keys use String; the IDs inside stories are JSON numbers, so those use u64
+    pub epics: HashMap<String, Epic>,
+    pub stories: HashMap<String, Story>
 }

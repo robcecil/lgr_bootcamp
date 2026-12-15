@@ -48,7 +48,7 @@ impl Story {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DBState {
-    pub last_item_id: i32,
+    pub last_item_id: u64,
     // The JSON’s object keys are strings, so the map keys use String; the IDs inside stories are JSON numbers, so those use u64
     pub epics: HashMap<String, Epic>,
     pub stories: HashMap<String, Story>,
