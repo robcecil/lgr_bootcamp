@@ -1,6 +1,6 @@
 use std::{fs, io};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use crate::models::{DBState, Epic, Story, Status};
 
@@ -15,17 +15,18 @@ struct JSONFileDatabase {
 
 impl Database for JSONFileDatabase {
     fn read_db(&self) -> Result<DBState> {
-        let file_data = fs::read_to_string(&self.file_path)?;
-        let db_data = serde_json::from_str(&file_data)?;
+        let file_data = fs::read_to_string(&self.file_path)
+            .with_context(|| format!("Unable to read json file from {}", &self.file_path))?;
+        let db_data = serde_json::from_str(&file_data)
+            .with_context(|| "Unable to parse json data at {&self.path}")?;
         Ok(db_data)
-        //todo!() // read the content's of self.file_path and deserialize it using serde
     }
 
     fn write_db(&self, db_state: &DBState) -> Result<()> {
         let db_data = serde_json::to_string(&db_state)?;
-        fs::write(&self.file_path, db_data)?;
+        fs::write(&self.file_path, db_data)
+            .with_context(|| "Unable to write data at {&self.path}")?;
         Ok(())
-        //todo!() // serialize db_state to json and store it in self.file_path
     }
 }
 
