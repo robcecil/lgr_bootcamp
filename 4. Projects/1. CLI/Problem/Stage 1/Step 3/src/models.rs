@@ -1,7 +1,7 @@
 use serde::{Serialize, Deserialize};
 use std::collections::HashMap;
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize,PartialEq, Eq)]
 pub enum Status {
     Open,
     InProgress,
@@ -9,12 +9,12 @@ pub enum Status {
     Closed
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize,PartialEq, Eq)]
 pub struct Epic {
     pub name: String,
     pub description: String,
     pub status: Status,
-    pub stories: Vec<u64>,
+    pub stories: Vec<u32>,
 }
 
 impl Epic {
@@ -28,7 +28,7 @@ impl Epic {
     }
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize,PartialEq, Eq)]
 pub struct Story {
     pub name: String,
     pub description: String,
@@ -45,9 +45,9 @@ impl Story {
     }
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize,PartialEq, Eq)]
 pub struct DBState {
-    pub last_item_id: u64,
+    pub last_item_id: u32,
     // The DB JSON’s object keys are strings, so the map keys use String; the IDs inside stories are JSON numbers, so those use u64
     pub epics: HashMap<String, Epic>,
     pub stories: HashMap<String, Story>
