@@ -1,6 +1,6 @@
-use std::fs;
+use std::{fs, ops::Index};
 
-use anyhow::Result;
+use anyhow::{Result, bail, Context};
 
 use crate::models::{DBState, Epic, Story, Status};
 
@@ -10,35 +10,103 @@ pub struct JiraDatabase {
 
 impl JiraDatabase {
     pub fn new(file_path: String) -> Self {
-        todo!()
+        Self { database: Box::new(JSONFileDatabase {file_path}) }
     }
 
     pub fn read_db(&self) -> Result<DBState> {
-        todo!()
+        self.database.as_ref().read_db()
+        //todo!()
     }
     
     pub fn create_epic(&self, epic: Epic) -> Result<u32> {
-        todo!()
+        let mut state: DBState = self.read_db()?;
+        let new_item_id = state.get_new_id();
+        state.epics.insert(new_item_id, epic);
+        self.database.write_db(&state)?;
+        Ok(new_item_id)
     }
     
     pub fn create_story(&self, story: Story, epic_id: u32) -> Result<u32> {
-        todo!()
+        let mut state: DBState = self.read_db()?;
+        if !state.epics.contains_key(&epic_id) {
+            bail!("Epic not found: {epic_id}");
+        }
+        let new_item_id = state.get_new_id();
+        state.stories.insert(new_item_id, story);
+        let epic = state.epics.get_mut(&epic_id).expect("epic not found");
+        epic.stories.push(new_item_id);
+        self.database.write_db(&state)?;
+        Ok(new_item_id)
     }
     
     pub fn delete_epic(&self, epic_id: u32) -> Result<()> {
-        todo!()
+        let mut state: DBState = self.read_db()?;
+
+        let epic_to_delete = state
+                .epics
+                .get(&epic_id)
+                .with_context(|| format!("Epic not found {epic_id}"))?;
+
+        for story_id in &epic_to_delete .stories {
+            state.stories.remove(story_id);
+        }
+
+        state.epics.remove(&epic_id);
+        self.database.write_db(&state)?;
+
+        Ok(())       
     }
     
     pub fn delete_story(&self,epic_id: u32, story_id: u32) -> Result<()> {
-        todo!()
+        let mut state: DBState = self.read_db()?;
+
+        let story_to_delete = state
+                .stories
+                .get(&story_id)
+                .with_context(|| format!("Story not found {story_id}"))?;
+
+        let epic_to_update = state
+                .epics
+                .get_mut(&epic_id)
+                .with_context(|| format!("Epic not found {epic_id}"))?;
+
+        state.stories.remove(&story_id);
+
+        if  let Some(index) = epic_to_update.stories.iter().position(|&x| x == story_id) {
+            epic_to_update.stories.remove(index);
+        }   
+
+        self.database.write_db(&state)?;
+
+        Ok(())        
     }
     
     pub fn update_epic_status(&self, epic_id: u32, status: Status) -> Result<()> {
-        todo!()
+        let mut state: DBState = self.read_db()?;
+
+        let epic_to_update = state
+                .epics
+                .get_mut(&epic_id)
+                .with_context(|| format!("Epic not found {epic_id}"))?;
+        epic_to_update.status = status;
+        
+        self.database.write_db(&state)?;
+
+        Ok(())       
     }
     
     pub fn update_story_status(&self, story_id: u32, status: Status) -> Result<()> {
-        todo!()
+        let mut state: DBState = self.read_db()?;
+
+        let story_to_update = state
+                .stories
+                .get_mut(&story_id)
+                .with_context(|| format!("Story not found {story_id}"))?;
+        story_to_update.status = status;
+        
+        self.database.write_db(&state)?;
+
+        Ok(())  
     }
 }
 
@@ -142,7 +210,6 @@ mod tests {
 
         let epic_id = result.unwrap();
 
-        // TODO: fix this error by deriving the appropriate traits for Story
         let result = db.create_story(story.clone(), epic_id);
         assert_eq!(result.is_ok(), true);
 
@@ -152,6 +219,7 @@ mod tests {
         let expected_id = 2;
 
         assert_eq!(id, expected_id);
+        println!("{db_state:?}");
         assert_eq!(db_state.last_item_id, expected_id);
         assert_eq!(db_state.epics.get(&epic_id).unwrap().stories.contains(&id), true);
         assert_eq!(db_state.stories.get(&id), Some(&story));
@@ -353,6 +421,21 @@ mod tests {
             let result = db.read_db();
 
             assert_eq!(result.is_err(), true);
+        }
+        
+        #[test]
+        fn read_db_should_succeed_with_valid_json() {
+            let mut tmpfile = tempfile::NamedTempFile::new().unwrap();
+
+            let file_contents = r#"{ "last_item_id": 0, "epics": {}, "stories": {} }"#;
+            write!(tmpfile, "{}", file_contents).unwrap();
+
+            let db = JSONFileDatabase { file_path: tmpfile.path().to_str()
+                .expect("failed to convert tmpfile path to str").to_string() };
+
+            let result = db.read_db();
+
+            assert_eq!(result.is_err(), false);
         }
 
         #[test]

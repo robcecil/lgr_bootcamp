@@ -49,6 +49,16 @@ impl Story {
 pub struct DBState {
     pub last_item_id: u32,
     // The DB JSON’s object keys are strings, so the map keys use String; the IDs inside stories are JSON numbers, so those use u64
-    pub epics: HashMap<String, Epic>,
-    pub stories: HashMap<String, Story>
+    pub epics: HashMap<u32, Epic>,
+    pub stories: HashMap<u32, Story>
+    
+}
+
+impl DBState {
+    pub fn get_new_id(&mut self) -> u32 {
+        println!("get_new_id");
+        let new_id = dbg!(self.last_item_id + 1);
+        self.last_item_id = new_id;
+        new_id
+    }
 }
